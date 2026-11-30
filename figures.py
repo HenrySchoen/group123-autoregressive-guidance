@@ -20,6 +20,7 @@ CKPT_DIR = Path("results/checkpoints")
 CLASSIFIER_DIR = Path("results/classifier")
 EVAL_DIR = Path("results/eval")
 SEQ_DIR = Path("results/sequences")
+SWEEP_DIRS = (Path("results/sweep"), Path("results/sweep_round2"))
 OUT_DIR = Path("report/figures")
 
 TARGET = "AcyP"
@@ -119,6 +120,37 @@ def learning_curves(out: Path) -> None:
     )
 
     save(fig, out, "learning_curves", tight=False)
+
+
+def sweep_plot(out: Path) -> None:
+    table = pd.concat([pd.read_csv(d / "sweep.csv") for d in SWEEP_DIRS], ignore_index=True)
+    columns = ["n_layers", "d_model", "lr", "dropout", "best_val_loss"]
+    names = ["layers", "width", "learning rate", "dropout", "val. loss"]
+
+    pos = table[columns].copy()
+    for c in columns[:-1]:
+        pos[c] = table[c].rank(method="dense") - 1
+    pos = pos / pos.max()
+    pos["best_val_loss"] = (table["best_val_loss"] - table["best_val_loss"].min()) / (table["best_val_loss"].max() - table["best_val_loss"].min())
+
+    fig, ax = plt.subplots(figsize=(PAGE, 3.6))
+    for i in table["best_val_loss"].sort_values(ascending=False).index:
+        ax.plot(pos.loc[i], color=plt.cm.viridis(pos.loc[i, "best_val_loss"]), lw=1.5)
+
+    for x, c in enumerate(columns):
+        ax.axvline(x, color="k", lw=0.8, zorder=0)
+        values = [table[c].min(), table[c].max()] if c == "best_val_loss" else sorted(table[c].unique())
+        for v in values:
+            y = pos.loc[table.index[table[c] == v][0], c]
+            ax.text(x, y, f"{v:g}" if c != "best_val_loss" else f"{v:.2f}", ha="center", va="center", fontsize=9, bbox=dict(fc="white", ec="none", pad=1.5))
+
+    ax.set_xticks(range(len(columns)), names)
+    ax.set_yticks([])
+    ax.set_xlim(-0.1, len(columns) - 0.5)
+    for side in ("left", "right", "top"):
+        ax.spines[side].set_visible(False)
+
+    save(fig, out, "sweep")
 
 
 def generation_quality(metrics: pd.DataFrame, out: Path) -> None:
@@ -311,6 +343,7 @@ def main() -> None:
     means = family_means(args.reference)
 
     learning_curves(out)
+    sweep_plot(out)
     generation_quality(metrics, out)
     prefix_curve(out)
     tradeoff(metrics, membership, means, out)
