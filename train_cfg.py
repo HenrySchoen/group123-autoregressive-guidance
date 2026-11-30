@@ -1,8 +1,3 @@
-"""Train the conditional transformer with label dropout, for classifier-free guidance.
-
-Run from the repo root:
-    uv run python train_cfg.py --epochs 20
-"""
 import argparse
 import json
 import math
@@ -57,7 +52,7 @@ def main():
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--p-drop", type=float)
     parser.add_argument("--seed", type=int, default=None)
-    parser.set_defaults(**CONFIG["train"], **CONFIG["cfg"])
+    parser.set_defaults(**CONFIG["transformer_train"], **CONFIG["cfg"])
     args = parser.parse_args()
 
     if args.seed is not None:

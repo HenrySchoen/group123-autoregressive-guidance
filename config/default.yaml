@@ -1,5 +1,10 @@
 # training
-train:
+mlp_train:
+  epochs: 30
+  lr: 3.0e-4
+  batch_size: 32
+
+transformer_train:
   epochs: 30
   lr: 1e-3
   batch_size: 32

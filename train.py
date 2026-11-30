@@ -99,7 +99,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--overfit", action="store_true", help="train on a single batch")
     parser.add_argument("--wandb", action="store_true", help="log to wandb")
-    parser.set_defaults(**CONFIG["train"])
+    # per-model defaults (mlp_train / transformer_train); explicit CLI flags still win
+    model_name = parser.parse_known_args()[0].model
+    parser.set_defaults(**CONFIG.get(f"{model_name}_train", CONFIG["transformer_train"]))
     args = parser.parse_args()
 
     if args.seed is not None:
